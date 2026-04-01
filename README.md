@@ -8,8 +8,8 @@ A pair of DAX calculation group functions that **auto-generate TMDL (Tabular Mod
 
 | Function | File | Purpose |
 |---|---|---|
-| `XU.TMDL.Aggregation.MeasureCreate` | `SingleAggregation.pq` | One aggregation function × many columns |
-| `XU.TMDL.Agg.MeasureCreate` | `MultiAggfunctMeasureCreate.pq` | Many aggregation functions × many columns (cross join) |
+| `XU.TMDL.Aggregation.MeasureCreate` | `SingleAggregation` | One aggregation function × many columns |
+| `XU.TMDL.Agg.MeasureCreate` | `MultiAggfunctMeasureCreate` | Many aggregation functions × many columns (cross join) |
 
 ---
 
@@ -121,10 +121,10 @@ Spaces in table names and column names are replaced with underscores. For exampl
 
 ```
 Only one aggregation needed?
-    └─► XU.TMDL.Aggregation.MeasureCreate  (SingleAggregation.pq)
+    └─► XU.TMDL.Aggregation.MeasureCreate  (SingleAggregation)
 
 Multiple aggregation functions needed?
-    └─► XU.TMDL.Agg.MeasureCreate          (MultiAggfunctMeasureCreate.pq)
+    └─► XU.TMDL.Agg.MeasureCreate          (MultiAggfunctMeasureCreate)
 ```
 
 ---
