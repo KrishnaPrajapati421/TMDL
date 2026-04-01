@@ -1,0 +1,39 @@
+createOrReplace
+	function 'XU.TMDL.Aggregation.MeasureCreate' =
+		(
+			ColumnNames      : STRING VAL,
+			AggFunction      : STRING VAL,
+			MeasureTableName : STRING VAL
+		) =>
+		VAR LB = UNICHAR(10)
+		VAR ScriptStart =
+		"createOrReplace" & LB &
+		LB &
+		"    ref table " & MeasureTableName & LB &
+		LB
+		VAR ColString = SUBSTITUTE(COALESCE(ColumnNames, ""), ",", "|")
+		VAR ColCount  = PATHLENGTH(ColString)
+		VAR AggFunc = UPPER(TRIM(AggFunction))
+		VAR PairList =
+			SELECTCOLUMNS(
+				ADDCOLUMNS(
+					GENERATESERIES(1, ColCount, 1),
+					"col name",     TRIM(PATHITEM(ColString, [Value])),
+					"measure name", SUBSTITUTE(
+										SUBSTITUTE(
+											TRIM(PATHITEM(ColString, [Value])),
+											"[", ""
+										),
+										"]", ""
+									)
+				),
+				[col name], [measure name]
+			)
+		VAR ScriptMain =
+			CONCATENATEX(
+				PairList,
+				"       measure '" & [measure name] & "' = " & AggFunc & "(" & [col name] & ")" & LB,
+				LB
+			)
+		RETURN
+			ScriptStart & ScriptMain	

@@ -1,0 +1,79 @@
+createOrReplace
+	function 'XU.TMDL.Agg.MeasureCreate' =
+		(
+			ColumnNames      : STRING VAL,
+			AggFunctions     : STRING VAL,
+			MeasureTableName : STRING VAL
+		) =>
+		VAR LB = UNICHAR(10)
+
+		// === Generate TMDL script ===
+		VAR ScriptStart =
+		"createOrReplace" & LB &
+		LB &
+		"    ref table " & MeasureTableName & LB &
+		LB
+
+		// === Parse columns list ===
+		VAR ColString = SUBSTITUTE(COALESCE(ColumnNames, ""), ",", "|")
+		VAR ColCount  = PATHLENGTH(ColString)
+
+		// === Parse aggregation functions list ===
+		VAR AggString  = SUBSTITUTE(UPPER(TRIM(COALESCE(AggFunctions, ""))), ", ", "|")
+		VAR AggString2 = SUBSTITUTE(AggString, ",", "|")
+		VAR AggCount   = PATHLENGTH(AggString2)
+
+		// === Cross join: every agg function × every column ===
+		VAR AggSeries = GENERATESERIES(1, AggCount, 1)
+		VAR ColSeries = GENERATESERIES(1, ColCount, 1)
+
+		VAR CrossList =
+			SELECTCOLUMNS(
+				ADDCOLUMNS(
+					CROSSJOIN(
+						SELECTCOLUMNS(AggSeries, "agg index", [Value]),
+						SELECTCOLUMNS(ColSeries, "col index", [Value])
+					),
+					"agg func",     TRIM(PATHITEM(AggString2, [agg index])),
+					"col name",     TRIM(PATHITEM(ColString,  [col index])),
+					// Table name = everything before "["
+					"table prefix", SUBSTITUTE(
+										TRIM(
+											LEFT(
+												TRIM(PATHITEM(ColString, [col index])),
+												FIND("[", TRIM(PATHITEM(ColString, [col index]))) - 1
+											)
+										),
+										" ", "_"
+									),
+					// Column name = text inside [ ]
+					"col part",     SUBSTITUTE(
+										MID(
+											TRIM(PATHITEM(ColString, [col index])),
+											FIND("[", TRIM(PATHITEM(ColString, [col index]))) + 1,
+											FIND("]", TRIM(PATHITEM(ColString, [col index])))
+											- FIND("[", TRIM(PATHITEM(ColString, [col index]))) - 1
+										),
+										" ", "_"
+									)
+				),
+				"agg index", [agg index],
+				"col index", [col index],
+				"col name",  [col name],
+				"agg func",  [agg func],
+				// Combine: TableName_ColumnName_AGGFUNC
+				"measure name", [table prefix] & "_" & [col part] & "_" & TRIM(PATHITEM(AggString2, [agg index]))
+			)
+
+		// === Generate measure definitions grouped by agg function ===
+		VAR ScriptMain =
+			CONCATENATEX(
+				CrossList,
+				"       measure '" & [measure name] & "' = " & [agg func] & "(" & [col name] & ")" & LB,
+				LB,
+				[agg index], ASC,
+				[col index], ASC
+			)
+
+		RETURN
+			ScriptStart & ScriptMain	
